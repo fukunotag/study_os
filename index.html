@@ -15,6 +15,17 @@
 @media(max-width:520px){#apps{grid-template-columns:repeat(3,minmax(0,1fr))}.taskbar{gap:3px;padding:5px 6px}.taskbar-main{gap:3px}.tbtn{min-width:38px;padding:0 7px}.tasklabel{display:none}#dateBtn{font-size:10px;padding:0 5px}.window{width:min(520px,calc(100vw - 28px));min-width:220px}.window.max{left:6px!important;top:6px!important;width:calc(100% - 12px)!important;height:calc(100% - 12px)!important}.settings-wrap{padding:13px}#calendar{right:6px;width:calc(100vw - 12px)}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <iframe id="gasBridge" title="Study OS GAS Bridge" aria-hidden="true" style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0;left:-10px;top:-10px" src="https://script.google.com/macros/s/AKfycbz04vHuhABAW5EWa9SLQL4vp2dfadTRZMsMFJlS5fHv96UlAu7xK8Xc_FdshuoL-Q_4/exec"></iframe>
+<script>
+// GAS iframeはメインスクリプトより先に準備完了を通知する場合があるため、先に受信する。
+window.__studyOsGasReady = false;
+window.addEventListener('message', function(event) {
+  var frame = document.getElementById('gasBridge');
+  if (frame && event.source === frame.contentWindow &&
+      event.data && event.data.type === 'STUDY_OS_BRIDGE_READY') {
+    window.__studyOsGasReady = true;
+  }
+});
+</script>
 <main id="desktop"><section id="windows"></section>
 <section id="start" aria-label="スタートメニュー"><label class="search">⌕ <input id="search" placeholder="アプリを検索"></label><div class="heading">ピン留め済み</div><div id="apps"></div><div class="foot">Study OS · Foundation</div></section>
 <section id="calendar" aria-label="カレンダー"><div class="cal-head"><button class="cal-nav" id="prevMonth">‹</button><div class="cal-title" id="calTitle"></div><button class="cal-nav" id="nextMonth">›</button><button class="cal-today" id="calToday">今日</button></div><div class="cal-grid" id="calGrid"></div></section>
@@ -41,7 +52,7 @@ document.addEventListener('touchend',e=>{
 },{capture:true,passive:false});
 document.addEventListener('touchcancel',()=>{touchButtonStart=null},{capture:true,passive:true});
 const GAS_URL='https://script.google.com/macros/s/AKfycbz04vHuhABAW5EWa9SLQL4vp2dfadTRZMsMFJlS5fHv96UlAu7xK8Xc_FdshuoL-Q_4/exec';
-let gasReady=false,gasSeq=0;const gasPending=new Map();
+let gasReady=!!window.__studyOsGasReady,gasSeq=0;const gasPending=new Map();
 window.addEventListener('message',event=>{
   const frame=$('gasBridge');
   if(!frame||event.source!==frame.contentWindow||!event.data)return;
