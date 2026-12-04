@@ -65,13 +65,35 @@ window.addEventListener('message',event=>{
     else pending.reject(new Error(msg.error||'GAS request failed'));
   }
 });
-function gasRequest(payload){
+function waitForGasReady(timeoutMs=10000){
   return new Promise((resolve,reject)=>{
     const frame=$('gasBridge');
     if(!frame||!frame.contentWindow){reject(new Error('GASブリッジを読み込めません'));return}
-    if(!gasReady){reject(new Error('GASブリッジの準備ができていません。数秒待って再試行してください'));return}
+    if(gasReady||window.__studyOsGasReady){gasReady=true;resolve();return}
+    const started=Date.now();
+    const check=()=>{
+      if(gasReady||window.__studyOsGasReady){
+        gasReady=true;clearInterval(retry);clearTimeout(limit);resolve();return;
+      }
+      if(Date.now()-started>=timeoutMs){
+        clearInterval(retry);clearTimeout(limit);
+        reject(new Error('GASから準備完了の応答がありません。Bridge.htmlの保存・再デプロイ状態を確認してください'));
+        return;
+      }
+      frame.contentWindow.postMessage({type:'STUDY_OS_HELLO'},'*');
+    };
+    const retry=setInterval(check,300);
+    const limit=setTimeout(check,timeoutMs+50);
+    check();
+  });
+}
+async function gasRequest(payload){
+  const frame=$('gasBridge');
+  if(!frame||!frame.contentWindow)throw new Error('GASブリッジを読み込めません');
+  await waitForGasReady();
+  return new Promise((resolve,reject)=>{
     const id='gas-'+(++gasSeq);
-    const timer=setTimeout(()=>{gasPending.delete(id);reject(new Error('応答がありません。GASの公開設定やログイン状態を確認してください'))},12000);
+    const timer=setTimeout(()=>{gasPending.delete(id);reject(new Error('GASから応答がありません。GASの実行権限やデータベース接続を確認してください'))},12000);
     gasPending.set(id,{resolve,reject,timer});
     frame.contentWindow.postMessage({type:'STUDY_OS_REQUEST',id,payload},'*');
   });
