@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#172333"><title>Study OS</title>
 <style>
-:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{color:#f4f7fb;background:radial-gradient(ellipse at 20% 20%,#30445d 0,transparent 45%),radial-gradient(ellipse at 80% 80%,#34304e 0,transparent 40%),linear-gradient(135deg,#172333,#101722);background-size:cover;background-position:center}button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{color:#f4f7fb;background:radial-gradient(ellipse at 20% 20%,#30445d 0,transparent 45%),radial-gradient(ellipse at 80% 80%,#34304e 0,transparent 40%),linear-gradient(135deg,#172333,#101722);background-size:cover;background-position:center}button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #desktop{height:100%;position:relative;padding-bottom:calc(64px + env(safe-area-inset-bottom))}#windows{position:absolute;inset:0 0 calc(64px + env(safe-area-inset-bottom));pointer-events:none;z-index:10}
 .window{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(650px,calc(100vw - 24px));height:min(440px,calc(100% - 24px));min-width:240px;min-height:150px;display:flex;flex-direction:column;overflow:visible;border:1px solid #ffffff30;border-radius:17px;background:#172333e8;box-shadow:0 20px 60px #0006;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);pointer-events:auto}.window.max{left:10px!important;top:10px!important;width:calc(100% - 20px)!important;height:calc(100% - 20px)!important;transform:none!important}.window .content{overflow:auto;border-radius:0 0 16px 16px;background:#172333e8;min-height:0;flex:1}
 .titlebar{height:52px;min-height:52px;display:flex;align-items:center;gap:10px;padding:0 8px 0 13px;background:#ffffff0c;border-bottom:1px solid #ffffff18;touch-action:pan-y;user-select:none}.wtitle{flex:1;min-width:0;font-size:14px;font-weight:600}.controls{position:relative;z-index:30;display:flex;gap:5px;pointer-events:auto;flex:0 0 auto}.wbtn{position:relative;z-index:31;flex:0 0 42px;border:1px solid #ffffff18;background:#ffffff0a;border-radius:10px;width:42px;height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:19px;line-height:1;touch-action:manipulation;pointer-events:auto;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}.wbtn:active{background:#ffffff25}.wbtn.close:active{background:#c44}
@@ -21,6 +21,25 @@
 <div class="taskwrap"><nav class="taskbar" id="taskbar" data-align="center"><div class="taskbar-main"><button class="tbtn" id="startBtn" aria-label="スタート">▦</button><div class="sep"></div><div id="running"></div><div class="sep"></div><button class="tbtn" id="quickSettings" aria-label="設定">⚙</button></div><div class="taskbar-right"><button class="tbtn" id="dateBtn"><span id="dateText"></span></button></div></nav></div></main>
 <script>
 const $=id=>document.getElementById(id),windows=new Map();let z=5,active=null,calendarMonth=new Date();
+// iPad/iPhone向け: 画面内のすべてのbuttonをタップでも確実に実行する共通処理。
+// touchendをcapture段階で受け取り、移動のないタップだけclickへ橋渡しする。
+let touchButtonStart=null;
+document.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1){touchButtonStart=null;return}
+  const t=e.touches[0];
+  touchButtonStart={target:e.target,x:t.clientX,y:t.clientY};
+},{capture:true,passive:true});
+document.addEventListener('touchend',e=>{
+  const start=touchButtonStart;touchButtonStart=null;
+  if(!start||!e.changedTouches.length)return;
+  const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;
+  if(Math.hypot(dx,dy)>12)return;
+  const button=start.target.closest?.('button');
+  if(!button||!button.isConnected||button.disabled)return;
+  e.preventDefault();e.stopPropagation();
+  button.click();
+},{capture:true,passive:false});
+document.addEventListener('touchcancel',()=>{touchButtonStart=null},{capture:true,passive:true});
 const GAS_URL='https://script.google.com/macros/s/AKfycbz04vHuhABAW5EWa9SLQL4vp2dfadTRZMsMFJlS5fHv96UlAu7xK8Xc_FdshuoL-Q_4/exec';
 let gasReady=false,gasSeq=0;const gasPending=new Map();
 window.addEventListener('message',event=>{
